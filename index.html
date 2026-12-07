@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dragon Ball DAIMA - Catálogo Visual de Cards | Figuras Perú</title>
+
+  <!-- Fuente Inter desde Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Efecto holográfico animado para las cards Lenticulares 3D (199-207) */
+    @keyframes holoShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .holo-bg {
+      background: linear-gradient(125deg, #3b0764, #1e1b4b, #0e7490, #6d28d9, #be185d, #0f172a);
+      background-size: 260% 260%;
+      animation: holoShift 6s ease infinite;
+    }
+
+    .holo-sheen {
+      background: linear-gradient(
+        115deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.14) 38%,
+        rgba(168, 85, 247, 0.25) 48%,
+        rgba(6, 182, 212, 0.25) 56%,
+        transparent 75%
+      );
+      background-size: 220% 220%;
+      animation: holoShift 4.5s ease-in-out infinite;
+    }
+
+    /* Patrón geométrico sutil para Puzzle Cards */
+    .puzzle-pattern {
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(6, 182, 212, 0.22) 0%, transparent 45%),
+        linear-gradient(rgba(6, 182, 212, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 16px 16px, 16px 16px;
+    }
+
+    /* Ocultar barra de scroll horizontal en filtros */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =====================================================================
+       REGLAS CRÍTICAS: CERO PARPADEO Y ESCALADO SIN RECORTES
+       ===================================================================== */
+
+    /* Ocultar por completo el placeholder cuando la imagen real ya cargó */
+    .media-wrap.img-loaded .card-fallback {
+      display: none !important;
+    }
+
+    /* Imagen dentro de la card: siempre completa (horizontal o vertical) */
+    .card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Estado visual de card seleccionada (se alterna sin reconstruir el DOM) */
+    .card-item.selected {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 0 20px rgba(250, 204, 21, 0.28);
+      transform: translateY(-2px);
+    }
+
+    .card-item .check-badge {
+      display: none;
+    }
+
+    .card-item.selected .check-badge {
+      display: flex;
+    }
+
+    .card-item.selected .card-footer {
+      background-color: rgba(249, 115, 22, 0.16);
+    }
+
+    .card-item.selected .card-price-text {
+      color: #facc15;
+    }
+
+    /* Imagen en el modal de zoom: tamaño real completo sin recortes */
+    .zoom-img {
+      max-width: 92vw;
+      max-height: 76vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Estado AGOTADA: imagen y respaldo completamente en blanco y negro */
+    .card-item.out-of-stock .card-img,
+    .card-item.out-of-stock .card-fallback,
+    .modal-out-of-stock .zoom-img,
+    .modal-out-of-stock .card-fallback {
+      filter: grayscale(100%) brightness(0.75) contrast(0.95);
+    }
+  </style>
+</head>
+<body class="bg-[#0b1120] text-[#f8fafc] font-sans antialiased pb-32 min-h-screen selection:bg-[#f97316] selection:text-white">
+
+  <!-- Banner promocional superior opcional (visible si CONFIG.textoBanner tiene texto) -->
+  <div id="promoBanner" class="hidden bg-gradient-to-r from-[#dc2626] via-[#ea580c] to-[#f97316] text-white text-center py-2 px-3 text-xs sm:text-sm font-bold tracking-wide shadow-md"></div>
+
+  <!-- Encabezado principal -->
+  <header class="bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#431407] border-b-2 border-[#f97316] px-4 py-6 sm:py-8 text-center shadow-lg">
+    <div class="max-w-6xl mx-auto">
+      <div class="inline-flex items-center gap-2 bg-[#131c31]/80 border border-[#f97316]/40 rounded-full px-3.5 py-1 mb-2.5">
+        <span class="w-2 h-2 rounded-full bg-[#f97316] animate-pulse"></span>
+        <span id="storeTag" class="text-[11px] font-bold uppercase tracking-widest text-[#facc15]">Figuras Perú • Catálogo Visual</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-black uppercase tracking-wider text-[#facc15] drop-shadow-[0_2px_12px_rgba(249,115,22,0.5)]">
+        DRAGON BALL DAIMA
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-xl mx-auto">
+        Trading Card Collection Panini • Toca las cards para seleccionarlas, usa 🔍 para ver la imagen completa y envía tu pedido por WhatsApp
+      </p>
+    </div>
+  </header>
+
+  <!-- Contenedor principal -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-5">
+
+    <!-- Barra de controles fija -->
+    <div class="sticky top-0 z-20 bg-[#0b1120]/95 backdrop-blur-md pt-3 pb-3 border-b border-[#263554] mb-6">
+      <!-- Fila de búsqueda, probar fotos locales y limpiar -->
+      <div class="flex flex-wrap sm:flex-nowrap gap-2 mb-2.5">
+        <div class="relative flex-1 min-w-[180px]">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Buscar número o categoría (ej: 15, 136, 199, puzzle)..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#263554] bg-[#131c31] text-[#f8fafc] placeholder-[#94a3b8] text-sm focus:outline-none focus:border-[#f97316] focus:ring-1 focus:ring-[#f97316] transition"
+          />
+        </div>
+
+        <!-- Botón para cargar fotos locales sin reconstruir el DOM -->
+        <label
+          for="localPhotoInput"
+          title="Selecciona tus archivos (ej: 1.jpg, 015.png, card_199.webp) para previsualizarlos aquí"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#f97316]/60 bg-[#f97316]/15 hover:bg-[#f97316]/25 text-[#fdba74] font-semibold text-xs sm:text-sm transition cursor-pointer active:scale-95 select-none"
+        >
+          <span>📷</span>
+          <span>Probar fotos locales</span>
+          <input id="localPhotoInput" type="file" multiple accept="image/*" class="hidden" />
+        </label>
+
+        <button
+          id="btnClear"
+          type="button"
+          title="Limpiar selección y búsqueda"
+          class="px-3.5 py-2.5 rounded-xl border border-[#263554] bg-[#131c31] text-[#94a3b8] hover:border-red-500 hover:text-red-300 active:scale-95 font-semibold text-xs sm:text-sm transition cursor-pointer"
+        >
+          Limpiar
+        </button>
+      </div>
+
+      <!-- Píldoras de filtro -->
+      <div id="filterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-filter="all" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#f97316] bg-[#f97316] text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Todas (189)
+        </button>
+        <button type="button" data-filter="available" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#263554] bg-[#131c31] text-slate-300 hover:border-emerald-400/60 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Disponibles
+        </button>
+        <button type="button" data-filter="base" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#263554] bg-[#131c31] text-slate-300 hover:border-[#f97316]/60 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Base (1-100)
+        </button>
+        <button type="button" data-filter="puzzle" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#263554] bg-[#131c31] text-slate-300 hover:border-[#06b6d4]/60 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Puzzle (101-135)
+        </button>
+        <button type="button" data-filter="ep_hl" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#263554] bg-[#131c31] text-slate-300 hover:border-[#facc15]/60 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Episode/Highlight (136-180)
+        </button>
+        <button type="button" data-filter="lenticular" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#263554] bg-[#131c31] text-slate-300 hover:border-[#a855f7]/60 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Lenticulares 3D (199-207)
+        </button>
+        <button type="button" data-filter="selected" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full border border-[#263554] bg-[#131c31] text-slate-300 hover:border-[#facc15]/60 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Seleccionadas (<span id="selBadge">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenedor dinámico del catálogo -->
+    <div id="catalogContainer" class="space-y-8"></div>
+  </main>
+
+  <!-- Modal Lightbox de Zoom Completo (sin recortes para horizontales ni verticales) -->
+  <div
+    id="zoomModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative flex flex-col items-center max-w-[96vw] max-h-[94vh] bg-[#131c31] border border-[#263554] rounded-2xl p-3 sm:p-4 shadow-2xl">
+      <!-- Botón cerrar -->
+      <button
+        id="closeModalBtn"
+        type="button"
+        aria-label="Cerrar vista ampliada"
+        class="absolute -top-3 -right-3 z-30 w-9 h-9 rounded-full bg-[#0f172a] border border-[#263554] text-slate-200 hover:text-white hover:border-[#f97316] flex items-center justify-center font-bold shadow-lg cursor-pointer"
+      >
+        ✕
+      </button>
+
+      <!-- Contenedor flexible de la imagen ampliada -->
+      <div id="modalPreviewContainer" class="relative flex items-center justify-center bg-[#070b14] rounded-xl overflow-hidden border border-[#263554] mb-3 min-w-[240px] min-h-[240px]">
+        <!-- Imagen real completa -->
+        <img id="modalZoomImg" src="" alt="Vista ampliada" class="zoom-img hidden" />
+        <!-- Respaldo si no hay foto disponible -->
+        <div id="modalFallbackBox" class="w-64 aspect-[63/88] hidden"></div>
+        <!-- Sello de AGOTADA dentro del modal -->
+        <div id="modalOutRibbon" class="hidden absolute inset-0 z-20 pointer-events-none items-center justify-center">
+          <span class="bg-red-600/95 text-white text-sm sm:text-base font-black tracking-widest uppercase px-6 py-1.5 -rotate-12 shadow-xl border-y border-red-300/70">
+            AGOTADA
+          </span>
+        </div>
+      </div>
+
+      <!-- Barra de información y acción del modal -->
+      <div class="w-full flex items-center justify-between gap-4 pt-1">
+        <div class="min-w-0">
+          <div id="modalCardTitle" class="text-base sm:text-lg font-black text-[#f8fafc] truncate">Card #1</div>
+          <div id="modalCardMeta" class="text-xs font-semibold text-[#94a3b8] truncate">BASE • S/ 2.00</div>
+        </div>
+        <button
+          id="modalToggleBtn"
+          type="button"
+          class="shrink-0 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
+        >
+          + Agregar al pedido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificación flotante (sin usar alert) -->
+  <div id="toastBox" class="fixed top-4 right-4 z-50 hidden max-w-xs bg-[#131c31] border border-[#f97316] text-[#f8fafc] px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium"></div>
+
+  <!-- Barra fija inferior del carrito y envío a WhatsApp -->
+  <footer class="fixed bottom-0 left-0 right-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-t-2 border-[#f97316] px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.55)]">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex flex-col min-w-0">
+        <span id="cartCount" class="text-xs sm:text-sm text-[#94a3b8] font-medium truncate">
+          0 cards seleccionadas
+        </span>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span id="cartTotal" class="text-lg sm:text-xl font-black text-[#facc15]">
+            S/ 0.00
+          </span>
+          <span id="cartDiscount" class="text-xs font-bold text-emerald-400"></span>
+        </div>
+      </div>
+
+      <button
+        id="btnWhatsApp"
+        type="button"
+        disabled
+        class="shrink-0 bg-[#25d366] hover:bg-[#22c55e] disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-[#052e16] font-extrabold text-sm sm:text-base px-4 sm:px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg transition active:scale-95 cursor-pointer"
+      >
+        <span>📲</span>
+        <span>Pedir por WhatsApp</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN FÁCIL (Edita aquí los datos de tu tienda)
+    // =========================================================================
+    const CONFIG = {
+      tienda: "Figuras Perú",
+      whatsapp: "51999330699",         // Código de país + número sin espacios ni "+"
+      moneda: "S/",
+      descuentoPorcentaje: 0,          // Ej: 10 para 10% de descuento, 0 para desactivar
+      textoBanner: "",                 // Ej: "🔥 10% DE DESCUENTO EN TU PEDIDO HOY"
+      limitePrincipales: 180,          // Cambiar a 198 si deseas incluir las cards 181-198
+      agotarImparesPrueba: true,       // Cambiar a false antes de subir a GitHub
+      imgFolder: "img",                // Carpeta donde subirás tus fotos en GitHub (ej: img/1.jpg)
+      extImagen: ".jpg",               // Extensión por defecto (.jpg, .png, .webp)
+      csvUrl: "",                      // Opcional: URL CSV publicada de Google Sheets (codigo,precio,stock,imagen)
+      preciosDefault: {
+        base: 2.00,
+        puzzle: 2.50,
+        episode: 3.00,
+        highlight: 3.00,
+        lenticular: 15.00
+      }
+    };
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let cards = [];
+    const selectedIds = new Set();
+    const localPhotoMap = new Map();   // Mapa temporal de fotos locales (id -> ObjectURL)
+    let currentFilter = "all";
+    let activeModalCardId = null;
+    let toastTimer = null;
+
+    // Definición de las 4 secciones del catálogo
+    const SECTIONS = [
+      {
+        key: "base",
+        title: "Base Cards (1 – 100)",
+        headerClasses: "border-l-4 border-[#f97316] bg-[#131c31]"
+      },
+      {
+        key: "puzzle",
+        title: "Puzzle Cards (101 – 135)",
+        headerClasses: "border-l-4 border-[#06b6d4] bg-[#131c31]"
+      },
+      {
+        key: "ep_hl",
+        title: `Episode & Highlight Cards (136 – ${CONFIG.limitePrincipales})`,
+        headerClasses: "border-l-4 border-[#facc15] bg-[#131c31]"
+      },
+      {
+        key: "lenticular",
+        title: "Lenticular Cards 3D (199 – 207)",
+        headerClasses: "border-l-4 border-[#a855f7] bg-gradient-to-r from-[#a855f7]/25 to-[#06b6d4]/15"
+      }
+    ];
+
+    /**
+     * Construye el catálogo exacto de 189 cards:
+     * - 1 a 100: Base Cards (S/ 2.00)
+     * - 101 a 135: Puzzle Cards (S/ 2.50)
+     * - 136 a 180: Episode & Highlight Cards (S/ 3.00)
+     * - 199 a 207: Lenticular Cards 3D (S/ 15.00)
+     */
+    function buildDefaultCatalog() {
+      const list = [];
+      const getInitialStock = (num) => (CONFIG.agotarImparesPrueba && num % 2 !== 0 ? 0 : 1);
+
+      // 1 - 100: Base Cards
+      for (let i = 1; i <= 100; i++) {
+        list.push({
+          id: String(i),
+          num: i,
+          group: "base",
+          subType: "base",
+          typeLabel: "BASE",
+          price: CONFIG.preciosDefault.base,
+          stock: getInitialStock(i),
+          imageUrl: ""
+        });
+      }
+
+      // 101 - 135: Puzzle Cards
+      for (let i = 101; i <= 135; i++) {
+        list.push({
+          id: String(i),
+          num: i,
+          group: "puzzle",
+          subType: "puzzle",
+          typeLabel: "PUZZLE",
+          price: CONFIG.preciosDefault.puzzle,
+          stock: getInitialStock(i),
+          imageUrl: ""
+        });
+      }
+
+      // 136 - limitePrincipales (180): Episode & Highlight Cards
+      for (let i = 136; i <= CONFIG.limitePrincipales; i++) {
+        const isEpisode = i <= 193 && (i - 136) % 3 === 0;
+        list.push({
+          id: String(i),
+          num: i,
+          group: "ep_hl",
+          subType: isEpisode ? "episode" : "highlight",
+          typeLabel: isEpisode ? "EPISODE" : "HIGHLIGHT",
+          price: isEpisode ? CONFIG.preciosDefault.episode : CONFIG.preciosDefault.highlight,
+          stock: getInitialStock(i),
+          imageUrl: ""
+        });
+      }
+
+      // 199 - 207: Lenticular Cards 3D
+      for (let i = 199; i <= 207; i++) {
+        list.push({
+          id: String(i),
+          num: i,
+          group: "lenticular",
+          subType: "lenticular",
+          typeLabel: "3D LENTICULAR",
+          price: CONFIG.preciosDefault.lenticular,
+          stock: getInitialStock(i),
+          imageUrl: ""
+        });
+      }
+
+      return list;
+    }
+
+    /**
+     * Carga precios, stock e imagen opcional desde Google Sheets (CSV).
+     * Columnas esperadas: codigo,precio,stock,imagen
+     */
+    async function loadCsvIfConfigured() {
+      if (!CONFIG.csvUrl || !CONFIG.csvUrl.trim()) return;
+      try {
+        const sep = CONFIG.csvUrl.includes("?") ? "&" : "?";
+        const response = await fetch(`${CONFIG.csvUrl}${sep}t=${Date.now()}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const text = await response.text();
+        const rows = text.trim().split(/\r?\n/).slice(1);
+        const csvMap = new Map();
+
+        rows.forEach((row) => {
+          const cols = row.split(/[,;]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+          if (cols.length >= 3) {
+            const parsedNum = parseInt(cols[0], 10);
+            const code = isNaN(parsedNum) ? cols[0] : String(parsedNum);
+            const price = parseFloat(cols[1].replace(",", "."));
+            const stock = parseInt(cols[2], 10);
+            const imagen = cols[3] ? cols[3].trim() : "";
+            csvMap.set(code, { price, stock, imagen });
+          }
+        });
+
+        cards.forEach((card) => {
+          if (csvMap.has(card.id)) {
+            const entry = csvMap.get(card.id);
+            if (!isNaN(entry.price)) card.price = entry.price;
+            if (!isNaN(entry.stock)) card.stock = entry.stock;
+            if (entry.imagen) card.imageUrl = entry.imagen;
+          }
+        });
+      } catch (error) {
+        console.warn("No se pudo cargar el CSV externo; usando valores por defecto.", error);
+        showToast("Usando catálogo y precios por defecto.");
+      }
+    }
+
+    /**
+     * Devuelve la URL de imagen activa para una card:
+     * Prioridad: 1) Foto local probada en navegador, 2) URL del CSV, 3) imgFolder/{num}.jpg
+     */
+    function getCardImageSrc(card) {
+      if (localPhotoMap.has(card.id)) return localPhotoMap.get(card.id);
+      if (card.imageUrl) return card.imageUrl;
+      const folder = CONFIG.imgFolder.replace(/\/+$/, "");
+      return `${folder}/${card.num}${CONFIG.extImagen}`;
+    }
+
+    /**
+     * Muestra un aviso discreto en pantalla (sin usar alert).
+     */
+    function showToast(message) {
+      const toast = document.getElementById("toastBox");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 3200);
+    }
+
+    /**
+     * Estilos del badge según la categoría de la card.
+     */
+    function getBadgeClasses(subType) {
+      switch (subType) {
+        case "puzzle":
+          return "bg-[#06b6d4]/90 text-slate-950";
+        case "episode":
+          return "bg-[#facc15]/95 text-slate-950";
+        case "highlight":
+          return "bg-[#fb923c]/95 text-slate-950";
+        case "lenticular":
+          return "bg-gradient-to-r from-[#a855f7] to-[#06b6d4] text-white";
+        default:
+          return "bg-[#f97316]/90 text-white";
+      }
+    }
+
+    /**
+     * Genera el HTML del diseño limpio de tarjeta de respaldo (solo visible si no hay imagen).
+     */
+    function getFallbackGraphicHTML(card) {
+      if (card.subType === "lenticular") {
+        return `
+          <div class="card-fallback w-full h-full holo-bg relative flex flex-col items-center justify-center p-3 text-center overflow-hidden">
+            <div class="absolute inset-0 holo-sheen pointer-events-none"></div>
+            <div class="relative z-10 w-16 h-16 rounded-full border-2 border-purple-300/60 bg-white/10 flex items-center justify-center shadow-[0_0_24px_rgba(168,85,247,0.6)] mb-2">
+              <span class="text-2xl font-black text-white drop-shadow">#${card.num}</span>
+            </div>
+            <span class="relative z-10 text-[10px] font-black tracking-widest uppercase text-purple-100">LENTICULAR 3D</span>
+          </div>
+        `;
+      }
+
+      if (card.subType === "puzzle") {
+        return `
+          <div class="card-fallback w-full h-full bg-gradient-to-b from-[#082f49] via-[#0f172a] to-[#164e63] puzzle-pattern relative flex flex-col items-center justify-center p-3 text-center">
+            <div class="w-16 h-16 rounded-xl border-2 border-[#06b6d4]/60 bg-[#06b6d4]/15 rotate-3 flex items-center justify-center mb-2 shadow-[0_0_20px_rgba(6,182,212,0.3)]">
+              <span class="text-2xl font-black text-cyan-200 -rotate-3">#${card.num}</span>
+            </div>
+            <span class="text-[10px] font-extrabold tracking-widest uppercase text-cyan-300">PUZZLE CARD</span>
+          </div>
+        `;
+      }
+
+      if (card.subType === "episode" || card.subType === "highlight") {
+        const subtitle = card.subType === "episode" ? "EPISODE CARD" : "HIGHLIGHT CARD";
+        return `
+          <div class="card-fallback w-full h-full bg-gradient-to-b from-[#451a03] via-[#1c1917] to-[#0f172a] relative flex flex-col items-center justify-center p-3 text-center">
+            <div class="w-full border-y-2 border-dashed border-[#facc15]/40 py-4 flex flex-col items-center justify-center bg-[#facc15]/5">
+              <span class="text-2xl font-black text-[#facc15] drop-shadow">#${card.num}</span>
+              <span class="text-[9px] font-extrabold tracking-widest uppercase text-amber-200 mt-0.5">${subtitle}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // Base Cards (1 - 100)
+      return `
+        <div class="card-fallback w-full h-full bg-gradient-to-b from-[#431407] via-[#1e1b4b] to-[#0f172a] relative flex flex-col items-center justify-center p-3 text-center overflow-hidden">
+          <div class="absolute w-28 h-28 rounded-full bg-[#f97316]/20 blur-2xl pointer-events-none"></div>
+          <div class="relative z-10 w-16 h-16 rounded-full border-2 border-[#f97316]/70 bg-gradient-to-br from-[#f97316]/30 to-[#facc15]/15 flex items-center justify-center mb-2 shadow-[0_0_20px_rgba(249,115,22,0.35)]">
+            <span class="text-2xl font-black text-[#facc15]">#${card.num}</span>
+          </div>
+          <span class="relative z-10 text-[10px] font-extrabold tracking-widest uppercase text-orange-200">DB DAIMA BASE</span>
+        </div>
+      `;
+    }
+
+    /**
+     * Renderiza el catálogo completo (solo se llama al inicio, al filtrar o al buscar).
+     * NUNCA se llama al hacer clic en una card para evitar cualquier parpadeo.
+     */
+    function renderCatalog() {
+      const container = document.getElementById("catalogContainer");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      container.innerHTML = "";
+
+      let totalRendered = 0;
+
+      SECTIONS.forEach((sec) => {
+        if (currentFilter !== "all" && currentFilter !== "selected" && currentFilter !== "available" && currentFilter !== sec.key) {
+          return;
+        }
+
+        const filtered = cards.filter((c) => {
+          if (c.group !== sec.key) return false;
+          if (currentFilter === "selected" && !selectedIds.has(c.id)) return false;
+          if (currentFilter === "available" && c.stock <= 0) return false;
+          if (query && !c.id.includes(query) && !c.typeLabel.toLowerCase().includes(query)) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) return;
+        totalRendered += filtered.length;
+
+        const sectionEl = document.createElement("section");
+        sectionEl.dataset.sectionKey = sec.key;
+
+        const selectedInSection = filtered.filter((c) => selectedIds.has(c.id)).length;
+        const countLabel = selectedInSection > 0
+          ? `${selectedInSection} sel. / ${filtered.length} cards`
+          : `${filtered.length} cards`;
+
+        // Cabecera de sección
+        const headerEl = document.createElement("div");
+        headerEl.className = `flex items-center justify-between px-4 py-2.5 rounded-xl mb-3.5 ${sec.headerClasses}`;
+        headerEl.innerHTML = `
+          <h2 class="text-sm sm:text-base font-extrabold text-[#f8fafc]">${sec.title}</h2>
+          <span class="section-counter text-xs font-semibold text-[#94a3b8]">${countLabel}</span>
+        `;
+        sectionEl.appendChild(headerEl);
+
+        // Grilla responsiva: 2 cols móvil, 3-4 tablet, 5-6 escritorio
+        const gridEl = document.createElement("div");
+        gridEl.className = "section-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4";
+
+        filtered.forEach((card) => {
+          const isSelected = selectedIds.has(card.id);
+          const isOut = card.stock <= 0;
+          const imgSrc = getCardImageSrc(card);
+
+          const cardEl = document.createElement("article");
+          cardEl.dataset.id = card.id;
+          cardEl.dataset.group = card.group;
+          cardEl.className = [
+            "card-item group relative flex flex-col rounded-2xl overflow-hidden border-2 transition duration-150 select-none bg-[#131c31]",
+            isOut
+              ? "out-of-stock border-dashed border-slate-600/80 cursor-not-allowed"
+              : "border-[#263554] hover:border-[#f97316] hover:-translate-y-0.5 cursor-pointer shadow-md",
+            isSelected ? "selected" : ""
+          ].join(" ");
+
+          // Marco visual uniforme 63/88 con fondo oscuro elegante (#070b14)
+          const mediaWrap = document.createElement("div");
+          mediaWrap.className = "media-wrap relative w-full aspect-[63/88] bg-[#070b14] overflow-hidden";
+
+          // Diseño limpio de respaldo (se oculta con display:none cuando la foto carga)
+          mediaWrap.innerHTML = getFallbackGraphicHTML(card);
+
+          // Imagen real escalada completa con object-fit: contain (sin recortes)
+          const img = document.createElement("img");
+          img.src = imgSrc;
+          img.alt = `Dragon Ball DAIMA Card #${card.num}`;
+          img.loading = "lazy";
+          img.className = "card-img absolute inset-0 z-10";
+          img.onload = function () {
+            this.style.display = "block";
+            mediaWrap.classList.add("img-loaded");
+          };
+          img.onerror = function () {
+            this.style.display = "none";
+            mediaWrap.classList.remove("img-loaded");
+          };
+          mediaWrap.appendChild(img);
+
+          // Botón de Zoom (🔍) en esquina superior izquierda (no altera selección)
+          const zoomBtn = document.createElement("button");
+          zoomBtn.type = "button";
+          zoomBtn.title = `Ver completa Card #${card.num}`;
+          zoomBtn.className = "absolute top-2 left-2 z-20 w-8 h-8 rounded-full bg-slate-950/75 hover:bg-[#f97316] text-white border border-white/20 flex items-center justify-center text-xs shadow-md transition cursor-pointer";
+          zoomBtn.innerHTML = "🔍";
+          zoomBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openZoomModal(card.id);
+          });
+          mediaWrap.appendChild(zoomBtn);
+
+          // Insignia ✔ en esquina superior derecha (controlada por CSS .selected)
+          const checkBadge = document.createElement("div");
+          checkBadge.className = "check-badge absolute top-2 right-2 z-20 w-7 h-7 rounded-full bg-[#facc15] text-slate-950 font-black text-sm items-center justify-center shadow-lg";
+          checkBadge.textContent = "✔";
+          mediaWrap.appendChild(checkBadge);
+
+          // Etiqueta de categoría en la parte inferior izquierda
+          const catBadge = document.createElement("span");
+          catBadge.className = `absolute bottom-2 left-2 z-20 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md shadow ${getBadgeClasses(card.subType)}`;
+          catBadge.textContent = card.typeLabel;
+          mediaWrap.appendChild(catBadge);
+
+          // Sello visual de AGOTADA sobre la imagen cuando stock <= 0
+          if (isOut) {
+            const outRibbon = document.createElement("div");
+            outRibbon.className = "absolute inset-0 z-10 pointer-events-none flex items-center justify-center";
+            outRibbon.innerHTML = `
+              <span class="w-[125%] text-center bg-red-600/90 text-white text-[11px] sm:text-xs font-black tracking-[0.2em] uppercase py-1 -rotate-12 shadow-lg border-y border-red-300/70">
+                AGOTADA
+              </span>
+            `;
+            mediaWrap.appendChild(outRibbon);
+          }
+
+          cardEl.appendChild(mediaWrap);
+
+          // Barra inferior de información (#Número y Precio)
+          const footerEl = document.createElement("div");
+          footerEl.className = "card-footer flex items-center justify-between px-3 py-2.5 border-t border-[#263554] bg-[#131c31] transition-colors";
+          footerEl.innerHTML = `
+            <span class="text-sm sm:text-base font-black text-[#f8fafc]">#${card.num}</span>
+            <span class="card-price-text text-xs sm:text-sm font-extrabold ${isOut ? "text-red-400" : "text-emerald-400"}">
+              ${isOut ? "AGOTADA" : `${CONFIG.moneda} ${card.price.toFixed(2)}`}
+            </span>
+          `;
+          cardEl.appendChild(footerEl);
+
+          // Clic en la tarjeta: alterna selección SIN reconstruir el DOM
+          if (!isOut) {
+            cardEl.addEventListener("click", () => toggleCard(card.id));
+          }
+
+          gridEl.appendChild(cardEl);
+        });
+
+        sectionEl.appendChild(gridEl);
+        container.appendChild(sectionEl);
+      });
+
+      if (totalRendered === 0) {
+        showEmptyState();
+      }
+    }
+
+    /**
+     * Muestra mensaje cuando no hay resultados en el filtro actual.
+     */
+    function showEmptyState() {
+      const container = document.getElementById("catalogContainer");
+      container.innerHTML = `
+        <div class="text-center py-12 px-4 rounded-2xl border border-[#263554] bg-[#131c31]/60 text-[#94a3b8] text-sm sm:text-base">
+          No se encontraron cards con ese filtro o número.
+        </div>
+      `;
+    }
+
+    /**
+     * Actualiza únicamente el contador de una sección específica sin tocar las imágenes.
+     */
+    function updateSectionCounter(sectionKey) {
+      const sectionEl = document.querySelector(`section[data-section-key="${sectionKey}"]`);
+      if (!sectionEl) return;
+
+      const cardNodes = sectionEl.querySelectorAll(".card-item");
+      const totalVisible = cardNodes.length;
+      if (totalVisible === 0) {
+        sectionEl.remove();
+        if (document.querySelectorAll("#catalogContainer section").length === 0) {
+          showEmptyState();
+        }
+        return;
+      }
+
+      const selectedVisible = sectionEl.querySelectorAll(".card-item.selected").length;
+      const counterEl = sectionEl.querySelector(".section-counter");
+      if (counterEl) {
+        counterEl.textContent = selectedVisible > 0
+          ? `${selectedVisible} sel. / ${totalVisible} cards`
+          : `${totalVisible} cards`;
+      }
+    }
+
+    /**
+     * Alterna la selección de una card SIN llamar a renderCatalog() (cero parpadeo).
+     */
+    function toggleCard(id) {
+      const card = cards.find((c) => c.id === id);
+      if (!card || card.stock <= 0) return;
+
+      let isNowSelected;
+      if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+        isNowSelected = false;
+      } else {
+        selectedIds.add(id);
+        isNowSelected = true;
+      }
+
+      // Actualizar únicamente el nodo DOM de esa card específica
+      const cardEl = document.querySelector(`.card-item[data-id="${id}"]`);
+      if (cardEl) {
+        if (currentFilter === "selected" && !isNowSelected) {
+          // Si estamos en la vista "Seleccionadas", remover solo ese nodo sin recrear los demás
+          cardEl.remove();
+        } else {
+          cardEl.classList.toggle("selected", isNowSelected);
+        }
+      }
+
+      // Actualizar contador de esa sección y barra inferior del carrito
+      updateSectionCounter(card.group);
+      updateCart();
+
+      // Sincronizar botón del modal si esa card está abierta en zoom
+      if (activeModalCardId === id) {
+        updateModalButtonState(card);
+      }
+    }
+
+    /**
+     * Abre el modal de Zoom Completo adaptándose a fotos horizontales y verticales sin recortes.
+     */
+    function openZoomModal(cardId) {
+      const card = cards.find((c) => c.id === cardId);
+      if (!card) return;
+
+      activeModalCardId = card.id;
+      const modal = document.getElementById("zoomModal");
+      const previewContainer = document.getElementById("modalPreviewContainer");
+      const zoomImg = document.getElementById("modalZoomImg");
+      const fallbackBox = document.getElementById("modalFallbackBox");
+      const modalOutRibbon = document.getElementById("modalOutRibbon");
+      const title = document.getElementById("modalCardTitle");
+      const meta = document.getElementById("modalCardMeta");
+      const isOut = card.stock <= 0;
+
+      // Aplicar blanco y negro y sello AGOTADA en el modal si stock <= 0
+      previewContainer.classList.toggle("modal-out-of-stock", isOut);
+      modalOutRibbon.classList.toggle("hidden", !isOut);
+      modalOutRibbon.classList.toggle("flex", isOut);
+
+      // Preparar respaldo por si la imagen falla
+      fallbackBox.innerHTML = getFallbackGraphicHTML(card);
+      fallbackBox.classList.add("hidden");
+      zoomImg.classList.add("hidden");
+
+      zoomImg.onload = function () {
+        fallbackBox.classList.add("hidden");
+        zoomImg.classList.remove("hidden");
+      };
+      zoomImg.onerror = function () {
+        zoomImg.classList.add("hidden");
+        fallbackBox.classList.remove("hidden");
+      };
+
+      zoomImg.src = getCardImageSrc(card);
+      zoomImg.alt = `Dragon Ball DAIMA Card #${card.num}`;
+
+      title.textContent = `Card #${card.num}`;
+      meta.textContent = card.stock <= 0
+        ? `${card.typeLabel} • AGOTADA`
+        : `${card.typeLabel} • ${CONFIG.moneda} ${card.price.toFixed(2)}`;
+
+      updateModalButtonState(card);
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    /**
+     * Actualiza el botón Agregar/Quitar dentro del modal Lightbox.
+     */
+    function updateModalButtonState(card) {
+      const btn = document.getElementById("modalToggleBtn");
+      if (card.stock <= 0) {
+        btn.disabled = true;
+        btn.textContent = "AGOTADA — No disponible";
+        btn.className = "shrink-0 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-700 text-slate-400 cursor-not-allowed";
+        return;
+      }
+
+      btn.disabled = false;
+      const isSelected = selectedIds.has(card.id);
+      if (isSelected) {
+        btn.textContent = "✔ Quitar del pedido";
+        btn.className = "shrink-0 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-red-500/20 border border-red-400 text-red-200 hover:bg-red-500/30 transition active:scale-95 cursor-pointer";
+      } else {
+        btn.textContent = "+ Agregar al pedido";
+        btn.className = "shrink-0 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-[#f97316] hover:bg-[#ea580c] text-white shadow-md transition active:scale-95 cursor-pointer";
+      }
+    }
+
+    function closeZoomModal() {
+      const modal = document.getElementById("zoomModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      activeModalCardId = null;
+    }
+
+    /**
+     * Recalcula cantidad, subtotal, descuento opcional y total en la barra inferior.
+     */
+    function updateCart() {
+      const selectedCards = cards.filter((c) => selectedIds.has(c.id));
+      const count = selectedCards.length;
+      const subtotal = selectedCards.reduce((sum, c) => sum + c.price, 0);
+      const descuento = CONFIG.descuentoPorcentaje > 0
+        ? subtotal * (CONFIG.descuentoPorcentaje / 100)
+        : 0;
+      const total = subtotal - descuento;
+
+      document.getElementById("selBadge").textContent = count;
+      document.getElementById("cartCount").textContent =
+        `${count} ${count === 1 ? "card seleccionada" : "cards seleccionadas"}`;
+      document.getElementById("cartTotal").textContent =
+        `${CONFIG.moneda} ${total.toFixed(2)}`;
+
+      const discEl = document.getElementById("cartDiscount");
+      if (descuento > 0 && count > 0) {
+        discEl.textContent = `(${CONFIG.descuentoPorcentaje}% DCTO: -${CONFIG.moneda} ${descuento.toFixed(2)})`;
+      } else {
+        discEl.textContent = "";
+      }
+
+      document.getElementById("btnWhatsApp").disabled = count === 0;
+    }
+
+    /**
+     * Genera el mensaje agrupado por categoría y abre WhatsApp con el pedido listo.
+     */
+    function sendWhatsAppOrder() {
+      try {
+        const selectedCards = cards.filter((c) => selectedIds.has(c.id));
+        if (selectedCards.length === 0) return;
+
+        const grouped = {
+          base: selectedCards.filter((c) => c.group === "base").map((c) => c.num),
+          puzzle: selectedCards.filter((c) => c.group === "puzzle").map((c) => c.num),
+          ep_hl: selectedCards.filter((c) => c.group === "ep_hl").map((c) => c.num),
+          lenticular: selectedCards.filter((c) => c.group === "lenticular").map((c) => c.num)
+        };
+
+        const subtotal = selectedCards.reduce((sum, c) => sum + c.price, 0);
+        const descuento = CONFIG.descuentoPorcentaje > 0
+          ? subtotal * (CONFIG.descuentoPorcentaje / 100)
+          : 0;
+        const total = subtotal - descuento;
+
+        let msg = `🐉 *PEDIDO DRAGON BALL DAIMA (PANINI)*\n`;
+        msg += `Hola ${CONFIG.tienda}, quiero solicitar las siguientes cards:\n\n`;
+
+        if (grouped.base.length) {
+          msg += `🟠 *Base (${grouped.base.length}):* ${grouped.base.join(", ")}\n`;
+        }
+        if (grouped.puzzle.length) {
+          msg += `🔵 *Puzzle (${grouped.puzzle.length}):* ${grouped.puzzle.join(", ")}\n`;
+        }
+        if (grouped.ep_hl.length) {
+          msg += `🟡 *Episode/Highlight (${grouped.ep_hl.length}):* ${grouped.ep_hl.join(", ")}\n`;
+        }
+        if (grouped.lenticular.length) {
+          msg += `✨ *Lenticulares 3D (${grouped.lenticular.length}):* ${grouped.lenticular.join(", ")}\n`;
+        }
+
+        msg += `\n📦 *Total cards:* ${selectedCards.length}`;
+        if (descuento > 0) {
+          msg += `\n💵 *Subtotal:* ${CONFIG.moneda} ${subtotal.toFixed(2)}`;
+          msg += `\n🏷️ *Descuento (${CONFIG.descuentoPorcentaje}%):* -${CONFIG.moneda} ${descuento.toFixed(2)}`;
+        }
+        msg += `\n💰 *Total estimado:* ${CONFIG.moneda} ${total.toFixed(2)}`;
+        msg += `\n\n¿Me confirmas disponibilidad y forma de pago/envío?`;
+
+        const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        showToast("Abriendo WhatsApp con tu pedido...");
+      } catch (err) {
+        console.error("Error al abrir WhatsApp:", err);
+        showToast("No se pudo abrir WhatsApp automáticamente.");
+      }
+    }
+
+    /**
+     * Carga fotos locales y actualiza únicamente el src de cada card correspondiente
+     * SIN reconstruir el DOM completo.
+     */
+    function handleLocalPhotos(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      let matched = 0;
+      files.forEach((file) => {
+        const baseName = file.name.replace(/\.[^/.]+$/, "");
+        const match = baseName.match(/\d+/);
+        if (!match) return;
+
+        const id = String(parseInt(match[0], 10));
+        if (cards.some((c) => c.id === id)) {
+          if (localPhotoMap.has(id)) {
+            URL.revokeObjectURL(localPhotoMap.get(id));
+          }
+          const objectUrl = URL.createObjectURL(file);
+          localPhotoMap.set(id, objectUrl);
+
+          // Actualizar solo la etiqueta <img> de esa card en el DOM
+          const cardEl = document.querySelector(`.card-item[data-id="${id}"]`);
+          if (cardEl) {
+            const img = cardEl.querySelector("img.card-img");
+            if (img) {
+              img.src = objectUrl;
+            }
+          }
+          matched++;
+        }
+      });
+
+      if (matched > 0) {
+        showToast(`✅ ${matched} ${matched === 1 ? "foto cargada" : "fotos cargadas"} sin parpadeo.`);
+      } else {
+        showToast("Nombra tus fotos con el número de la card (ej: 1.jpg, 015.png, card_199.webp).");
+      }
+
+      event.target.value = "";
+    }
+
+    /**
+     * Actualiza el estilo visual del botón de filtro activo.
+     */
+    function updateFilterStyles(activeBtn) {
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.classList.remove("bg-[#f97316]", "border-[#f97316]", "text-white");
+        btn.classList.add("bg-[#131c31]", "border-[#263554]", "text-slate-300");
+      });
+      activeBtn.classList.remove("bg-[#131c31]", "border-[#263554]", "text-slate-300");
+      activeBtn.classList.add("bg-[#f97316]", "border-[#f97316]", "text-white");
+    }
+
+    // =========================================================================
+    // EVENTOS E INICIALIZACIÓN
+    // =========================================================================
+    document.getElementById("searchInput").addEventListener("input", renderCatalog);
+    document.getElementById("localPhotoInput").addEventListener("change", handleLocalPhotos);
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      selectedIds.clear();
+      document.getElementById("searchInput").value = "";
+
+      if (currentFilter === "selected") {
+        renderCatalog();
+      } else {
+        // Quitar selección en el DOM sin recargar imágenes
+        document.querySelectorAll(".card-item.selected").forEach((el) => {
+          el.classList.remove("selected");
+        });
+        SECTIONS.forEach((sec) => updateSectionCounter(sec.key));
+      }
+
+      updateCart();
+      showToast("Selección limpiada.");
+    });
+
+    document.getElementById("filterBar").addEventListener("click", (event) => {
+      const btn = event.target.closest(".filter-btn");
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      updateFilterStyles(btn);
+      renderCatalog();
+    });
+
+    document.getElementById("btnWhatsApp").addEventListener("click", sendWhatsAppOrder);
+    document.getElementById("closeModalBtn").addEventListener("click", closeZoomModal);
+
+    document.getElementById("zoomModal").addEventListener("click", (e) => {
+      if (e.target.id === "zoomModal") closeZoomModal();
+    });
+
+    document.getElementById("modalToggleBtn").addEventListener("click", () => {
+      if (activeModalCardId) toggleCard(activeModalCardId);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activeModalCardId) closeZoomModal();
+    });
+
+    async function init() {
+      const storeTag = document.getElementById("storeTag");
+      if (storeTag && CONFIG.tienda) {
+        storeTag.textContent = `${CONFIG.tienda} • Catálogo Visual`;
+      }
+
+      if (CONFIG.textoBanner && CONFIG.textoBanner.trim()) {
+        const banner = document.getElementById("promoBanner");
+        banner.textContent = CONFIG.textoBanner;
+        banner.classList.remove("hidden");
+      }
+
+      cards = buildDefaultCatalog();
+      await loadCsvIfConfigured();
+      updateCart();
+      renderCatalog();
+    }
+
+    init();
+  </script>
+</body>
+</html>
