@@ -765,11 +765,523 @@
       descuentoPorcentaje: 20,           // 20% de descuento automático mientras esté vigente
       promoTexto: "🔥 PROMO DRAGON BALL DAIMA • 20% DCTO",
       promoFechaInicio: "2026-12-06T00:00:00-05:00", // Hora de Perú (-05:00)
-      promoFechaFin:    "2026-12-06T23:59:59-05:00", // Al vencer, se oculta el banner y el dcto pasa a 0%
+      promoFechaFin:    "2026-12-13T23:59:59-05:00", // Al vencer, se oculta el banner y el dcto pasa a 0%
 
       // --- GOOGLE SHEETS (PUBLICADO COMO CSV) ---
       // Archivo > Compartir > Publicar en la web > Pestaña "Stock" > Valores separados por comas (.csv)
-      csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHkms__O8gBoVa8hWOqqcsPSkJwWvoQ3XpXlgVAZ9X9e6L3zbCovwogINVTyN46KXHmbYpuJuUHyw3/pub?gid=1425064853&single=true&output=csv",                        // Pega aquí tu enlace terminado en output=csv
+      csvUrl: "",                        // Pega aquí tu enlace terminado en output=csv
 
       // --- IMÁGENES EN GITHUB ---
-      carp
+      carpetaImagenes: "img",            // Nombre exacto de la carpeta en tu repositorio
+      extensionesImagen: ["jpg", "JPG", "jpeg", "png", "webp"],
+
+      // --- PRECIOS POR DEFECTO (si no carga el CSV) ---
+      preciosDefault: {
+        base: 2.00,
+        puzzle: 2.50,
+        episode: 3.00,
+        highlight: 3.00,
+        lenticular: 15.00
+      }
+    };
+
+    // =====================================================
+    // ESTADO GLOBAL
+    // =====================================================
+    let cards = [];
+    const cardMap = new Map();
+    const selectedIds = new Set();
+    let currentFilter = "all";
+    let modalCardId = null;
+    let promoInterval = null;
+
+    // =====================================================
+    // CONTROL DE PROMOCIÓN Y CONTADOR DE FECHAS/HORAS
+    // =====================================================
+    function isPromoValid() {
+      if (!CONFIG.promoActiva || CONFIG.descuentoPorcentaje <= 0) return false;
+      const now = Date.now();
+      const start = CONFIG.promoFechaInicio ? new Date(CONFIG.promoFechaInicio).getTime() : 0;
+      const end = CONFIG.promoFechaFin ? new Date(CONFIG.promoFechaFin).getTime() : Infinity;
+      return now >= start && now <= end;
+    }
+
+    function getDescuentoActivo() {
+      return isPromoValid() ? CONFIG.descuentoPorcentaje : 0;
+    }
+
+    function formatFechaCorta(isoString) {
+      if (!isoString) return "";
+      const d = new Date(isoString);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+    }
+
+    function updatePromoBanner() {
+      const banner = document.getElementById("promoBanner");
+      if (!isPromoValid()) {
+        banner.style.display = "none";
+        if (promoInterval) {
+          clearInterval(promoInterval);
+          promoInterval = null;
+        }
+        updateCart();
+        return;
+      }
+
+      const endMs = new Date(CONFIG.promoFechaFin).getTime();
+      const diff = Math.max(0, endMs - Date.now());
+
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      const secs = totalSeconds % 60;
+
+      const pad = n => String(n).padStart(2, "0");
+      const timerText = days > 0
+        ? `⏱ Termina en ${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`
+        : `⏱ Termina en ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+
+      document.getElementById("promoTitle").textContent = CONFIG.promoTexto;
+      document.getElementById("promoDates").textContent = `Válido hasta ${formatFechaCorta(CONFIG.promoFechaFin)}`;
+      document.getElementById("promoTimer").textContent = timerText;
+      banner.style.display = "block";
+    }
+
+    function startPromoTimer() {
+      updatePromoBanner();
+      if (isPromoValid()) {
+        promoInterval = setInterval(updatePromoBanner, 1000);
+      }
+    }
+
+    // =====================================================
+    // CONSTRUCCIÓN DEL CATÁLOGO (1-180 + Lenticulares 199-207)
+    // =====================================================
+    function buildDefaultCatalog() {
+      const list = [];
+
+      for (let i = 1; i <= 100; i++) {
+        list.push({
+          id: String(i), num: i, group: "base", typeLabel: "BASE",
+          price: CONFIG.preciosDefault.base, stock: 1, imageUrl: "", resolvedSrc: ""
+        });
+      }
+
+      for (let i = 101; i <= 135; i++) {
+        list.push({
+          id: String(i), num: i, group: "puzzle", typeLabel: "PUZZLE",
+          price: CONFIG.preciosDefault.puzzle, stock: 1, imageUrl: "", resolvedSrc: ""
+        });
+      }
+
+      for (let i = 136; i <= CONFIG.limitePrincipales; i++) {
+        const isEpisode = i <= 193 && (i - 136) % 3 === 0;
+        list.push({
+          id: String(i), num: i, group: "ep_hl",
+          subType: isEpisode ? "episode" : "highlight",
+          typeLabel: isEpisode ? "EPISODE" : "HIGHLIGHT",
+          price: isEpisode ? CONFIG.preciosDefault.episode : CONFIG.preciosDefault.highlight,
+          stock: 1, imageUrl: "", resolvedSrc: ""
+        });
+      }
+
+      for (let i = 199; i <= 207; i++) {
+        list.push({
+          id: String(i), num: i, group: "lenticular", typeLabel: "3D",
+          price: CONFIG.preciosDefault.lenticular, stock: 1, imageUrl: "", resolvedSrc: ""
+        });
+      }
+
+      list.forEach(c => cardMap.set(c.id, c));
+      return list;
+    }
+
+    // =====================================================
+    // LECTOR CSV CORREGIDO (Respeta comillas en "S/ 2,00")
+    // =====================================================
+    function parseCsvRow(line) {
+      const cols = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if ((ch === "," || ch === ";") && !inQuotes) {
+          cols.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      cols.push(current.trim());
+      return cols;
+    }
+
+    async function loadCsvIfConfigured() {
+      if (!CONFIG.csvUrl) return;
+      try {
+        const sep = CONFIG.csvUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${CONFIG.csvUrl}${sep}t=${Date.now()}`);
+        if (!res.ok) return;
+        const text = await res.text();
+        const rows = text.trim().split(/\r?\n/).slice(1);
+
+        rows.forEach(row => {
+          if (!row.trim()) return;
+          const cols = parseCsvRow(row);
+          if (cols.length >= 3) {
+            const code = String(parseInt(cols[0], 10) || cols[0]).trim();
+            const card = cardMap.get(code);
+            if (!card) return;
+
+            const priceClean = cols[1].replace(/[^0-9.,]/g, "").replace(",", ".");
+            const price = parseFloat(priceClean);
+            const stock = parseInt(cols[2], 10);
+            const imageUrl = cols[4] ? cols[4].trim() : "";
+
+            if (!isNaN(price)) card.price = price;
+            if (!isNaN(stock)) card.stock = stock;
+            if (imageUrl) card.imageUrl = imageUrl;
+          }
+        });
+      } catch (err) {
+        console.warn("No se pudo cargar el CSV de Google Sheets:", err);
+      }
+    }
+
+    // =====================================================
+    // RENDERIZADO SIN PARPADEO
+    // =====================================================
+    const SECTIONS = [
+      { key: "base", title: "Base Cards (1 – 100)", css: "" },
+      { key: "puzzle", title: "Puzzle Cards (101 – 135)", css: "puzzle" },
+      { key: "ep_hl", title: `Episode & Highlight Cards (136 – ${CONFIG.limitePrincipales})`, css: "episode" },
+      { key: "lenticular", title: "Lenticular Cards 3D (199 – 207)", css: "lenticular" }
+    ];
+
+    function attachCardImage(imgEl, fallbackEl, card) {
+      const candidates = [];
+      if (card.imageUrl) candidates.push(card.imageUrl);
+      CONFIG.extensionesImagen.forEach(ext => {
+        candidates.push(`${CONFIG.carpetaImagenes}/${card.num}.${ext}`);
+      });
+
+      let idx = 0;
+
+      imgEl.onload = () => {
+        card.resolvedSrc = imgEl.src;
+        imgEl.style.display = "block";
+        fallbackEl.style.display = "none";
+      };
+
+      imgEl.onerror = () => {
+        idx++;
+        if (idx < candidates.length) {
+          imgEl.src = candidates[idx];
+        } else {
+          imgEl.style.display = "none";
+          fallbackEl.style.display = "flex";
+        }
+      };
+
+      imgEl.src = candidates[0];
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById("catalogContainer");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      container.innerHTML = "";
+
+      let totalRendered = 0;
+
+      SECTIONS.forEach(sec => {
+        if (!["all", "available", "selected"].includes(currentFilter) && currentFilter !== sec.key) {
+          return;
+        }
+
+        const filtered = cards.filter(c => {
+          if (c.group !== sec.key) return false;
+          if (currentFilter === "available" && c.stock <= 0) return false;
+          if (currentFilter === "selected" && !selectedIds.has(c.id)) return false;
+          if (query && !c.id.includes(query) && !c.typeLabel.toLowerCase().includes(query)) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) return;
+        totalRendered += filtered.length;
+
+        const block = document.createElement("section");
+        block.className = "section-block";
+        block.dataset.section = sec.key;
+
+        const selInSection = filtered.filter(c => selectedIds.has(c.id)).length;
+        block.innerHTML = `
+          <div class="section-title ${sec.css}">
+            <span>${sec.title}</span>
+            <span class="section-count" data-sec-count="${sec.key}">${selInSection > 0 ? selInSection + " sel. / " : ""}${filtered.length} cards</span>
+          </div>
+        `;
+
+        const grid = document.createElement("div");
+        grid.className = "grid";
+
+        filtered.forEach(card => {
+          const isSelected = selectedIds.has(card.id);
+          const isOut = card.stock <= 0;
+
+          let badgeClass = "badge-base";
+          if (card.group === "puzzle") badgeClass = "badge-puzzle";
+          else if (card.group === "lenticular") badgeClass = "badge-lenticular";
+          else if (card.subType === "episode") badgeClass = "badge-episode";
+          else if (card.subType === "highlight") badgeClass = "badge-highlight";
+
+          const el = document.createElement("article");
+          el.className = `card-item ${card.group === "lenticular" ? "lenticular" : ""} ${isSelected ? "selected" : ""} ${isOut ? "out-of-stock" : ""}`;
+          el.dataset.id = card.id;
+          el.dataset.group = card.group;
+
+          el.innerHTML = `
+            <div class="card-media">
+              <button type="button" class="zoom-btn" title="Ver en grande">🔍</button>
+              <span class="check-badge">✔</span>
+              <span class="soldout-ribbon">AGOTADA</span>
+              <img class="card-img" loading="lazy" alt="Dragon Ball DAIMA Card #${card.num}" />
+              <div class="card-fallback">
+                <span class="fallback-brand">DB DAIMA</span>
+                <span class="fallback-num">#${card.num}</span>
+                <span class="fallback-type">${card.typeLabel}</span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <div class="card-top-row">
+                <span class="card-num">#${card.num}</span>
+                <span class="card-badge ${badgeClass}">${card.typeLabel}</span>
+              </div>
+              <div class="card-price">${isOut ? "AGOTADA" : CONFIG.moneda + " " + card.price.toFixed(2)}</div>
+            </div>
+          `;
+
+          const imgEl = el.querySelector(".card-img");
+          const fallbackEl = el.querySelector(".card-fallback");
+          attachCardImage(imgEl, fallbackEl, card);
+
+          el.querySelector(".zoom-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            openZoomModal(card.id);
+          });
+
+          el.addEventListener("click", () => {
+            if (card.stock <= 0) return;
+            toggleCard(card.id);
+          });
+
+          grid.appendChild(el);
+        });
+
+        block.appendChild(grid);
+        container.appendChild(block);
+      });
+
+      if (totalRendered === 0) {
+        container.innerHTML = `<div class="empty-msg">No se encontraron cards con ese filtro.</div>`;
+      }
+    }
+
+    function updateSectionCounter(groupKey) {
+      const counterEl = document.querySelector(`[data-sec-count="${groupKey}"]`);
+      if (!counterEl) return;
+      const cardsInDom = document.querySelectorAll(`.card-item[data-group="${groupKey}"]`);
+      const selCount = Array.from(cardsInDom).filter(el => selectedIds.has(el.dataset.id)).length;
+      counterEl.textContent = `${selCount > 0 ? selCount + " sel. / " : ""}${cardsInDom.length} cards`;
+    }
+
+    function toggleCard(id) {
+      const card = cardMap.get(id);
+      if (!card || card.stock <= 0) return;
+
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+
+      updateCart();
+
+      // Si está en el filtro "Seleccionadas", refresca la vista; en otros filtros solo actualiza la clase (0 parpadeo)
+      if (currentFilter === "selected") {
+        renderCatalog();
+        return;
+      }
+
+      const cardEl = document.querySelector(`.card-item[data-id="${id}"]`);
+      if (cardEl) {
+        cardEl.classList.toggle("selected", selectedIds.has(id));
+      }
+      updateSectionCounter(card.group);
+    }
+
+    // =====================================================
+    // MODAL DE ZOOM
+    // =====================================================
+    function openZoomModal(id) {
+      const card = cardMap.get(id);
+      if (!card) return;
+      modalCardId = id;
+
+      const modal = document.getElementById("zoomModal");
+      const modalImg = document.getElementById("modalImg");
+      const modalFallback = document.getElementById("modalFallback");
+      const modalTitle = document.getElementById("modalTitle");
+      const actionBtn = document.getElementById("modalActionBtn");
+
+      const isOut = card.stock <= 0;
+      const isSelected = selectedIds.has(id);
+
+      if (card.resolvedSrc) {
+        modalImg.src = card.resolvedSrc;
+        modalImg.style.display = "block";
+        modalImg.classList.toggle("grayscale", isOut);
+        modalFallback.style.display = "none";
+      } else {
+        modalImg.style.display = "none";
+        modalFallback.style.display = "flex";
+        document.getElementById("modalFallbackNum").textContent = `#${card.num}`;
+      }
+
+      modalTitle.textContent = `Card #${card.num} • ${card.typeLabel} • ${isOut ? "AGOTADA" : CONFIG.moneda + " " + card.price.toFixed(2)}`;
+
+      if (isOut) {
+        actionBtn.textContent = "AGOTADA — No disponible";
+        actionBtn.disabled = true;
+        actionBtn.className = "modal-action-btn";
+      } else {
+        actionBtn.disabled = false;
+        actionBtn.textContent = isSelected ? "Quitar de mi pedido" : "Agregar a mi pedido";
+        actionBtn.className = `modal-action-btn ${isSelected ? "remove" : ""}`;
+      }
+
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeZoomModal() {
+      const modal = document.getElementById("zoomModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      modalCardId = null;
+    }
+
+    document.getElementById("modalClose").addEventListener("click", closeZoomModal);
+    document.getElementById("zoomModal").addEventListener("click", (e) => {
+      if (e.target.id === "zoomModal") closeZoomModal();
+    });
+    document.getElementById("modalActionBtn").addEventListener("click", () => {
+      if (!modalCardId) return;
+      toggleCard(modalCardId);
+      openZoomModal(modalCardId);
+    });
+
+    // =====================================================
+    // CARRITO Y ENVÍO POR WHATSAPP
+    // =====================================================
+    function updateCart() {
+      const selectedCards = cards.filter(c => selectedIds.has(c.id));
+      const count = selectedCards.length;
+      const subtotal = selectedCards.reduce((sum, c) => sum + c.price, 0);
+      const pct = getDescuentoActivo();
+      const descuento = pct > 0 ? subtotal * (pct / 100) : 0;
+      const total = subtotal - descuento;
+
+      document.getElementById("selBadge").textContent = count;
+      document.getElementById("cartCount").textContent = `${count} ${count === 1 ? "card seleccionada" : "cards seleccionadas"}`;
+      document.getElementById("cartTotal").textContent = `${CONFIG.moneda} ${total.toFixed(2)}`;
+
+      const strikeEl = document.getElementById("cartSubtotalStrike");
+      const discEl = document.getElementById("cartDiscount");
+
+      if (descuento > 0 && count > 0) {
+        strikeEl.textContent = `${CONFIG.moneda} ${subtotal.toFixed(2)}`;
+        strikeEl.style.display = "inline";
+        discEl.textContent = `Ahorras ${pct}% (-${CONFIG.moneda} ${descuento.toFixed(2)})`;
+      } else {
+        strikeEl.style.display = "none";
+        discEl.textContent = "";
+      }
+
+      document.getElementById("btnWhatsApp").disabled = count === 0;
+    }
+
+    function sendWhatsAppOrder() {
+      const selectedCards = cards.filter(c => selectedIds.has(c.id));
+      if (selectedCards.length === 0) return;
+
+      const byGroup = {
+        base: selectedCards.filter(c => c.group === "base").map(c => c.num),
+        puzzle: selectedCards.filter(c => c.group === "puzzle").map(c => c.num),
+        ep_hl: selectedCards.filter(c => c.group === "ep_hl").map(c => c.num),
+        lenticular: selectedCards.filter(c => c.group === "lenticular").map(c => c.num)
+      };
+
+      const subtotal = selectedCards.reduce((sum, c) => sum + c.price, 0);
+      const pct = getDescuentoActivo();
+      const descuento = pct > 0 ? subtotal * (pct / 100) : 0;
+      const total = subtotal - descuento;
+
+      let msg = `🐉 *PEDIDO DRAGON BALL DAIMA (PANINI)*\n`;
+      msg += `Hola ${CONFIG.tienda}, quiero solicitar las siguientes cards:\n\n`;
+
+      if (byGroup.base.length) msg += `🟠 *Base (${byGroup.base.length}):* ${byGroup.base.join(", ")}\n`;
+      if (byGroup.puzzle.length) msg += `🔵 *Puzzle (${byGroup.puzzle.length}):* ${byGroup.puzzle.join(", ")}\n`;
+      if (byGroup.ep_hl.length) msg += `🟡 *Episode/Highlight (${byGroup.ep_hl.length}):* ${byGroup.ep_hl.join(", ")}\n`;
+      if (byGroup.lenticular.length) msg += `✨ *Lenticulares 3D (${byGroup.lenticular.length}):* ${byGroup.lenticular.join(", ")}\n`;
+
+      msg += `\n📦 *Total cards:* ${selectedCards.length}`;
+      if (descuento > 0) {
+        msg += `\n💵 *Subtotal:* ${CONFIG.moneda} ${subtotal.toFixed(2)}`;
+        msg += `\n🏷️ *Descuento Promo (${pct}%):* -${CONFIG.moneda} ${descuento.toFixed(2)}`;
+      }
+      msg += `\n💰 *Total a pagar:* ${CONFIG.moneda} ${total.toFixed(2)}`;
+      msg += `\n\n¿Me confirmas disponibilidad y datos de pago/envío?`;
+
+      window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    // =====================================================
+    // EVENTOS E INICIALIZACIÓN
+    // =====================================================
+    document.getElementById("searchInput").addEventListener("input", renderCatalog);
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      selectedIds.clear();
+      document.getElementById("searchInput").value = "";
+      updateCart();
+      renderCatalog();
+    });
+
+    document.getElementById("filterBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
+      renderCatalog();
+    });
+
+    document.getElementById("btnWhatsApp").addEventListener("click", sendWhatsAppOrder);
+
+    async function init() {
+      cards = buildDefaultCatalog();
+      startPromoTimer();
+      await loadCsvIfConfigured();
+      updateCart();
+      renderCatalog();
+    }
+
+    init();
+  </script>
+</body>
+</html>
