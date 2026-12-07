@@ -284,7 +284,6 @@
       overflow: hidden;
     }
 
-    /* CORREGIDO: usa opacity en vez de display:none para que loading="lazy" funcione */
     .card-img {
       position: absolute;
       inset: 0;
@@ -701,22 +700,22 @@
   </div>
 
   <header>
-    <h1>Dragon Ball DAIMA - PANINI</h1>
-    <p>Trading Card Collection Panini • Elige tus cards sueltas y envía tu pedido por WhatsApp</p>
+    <h1>Dragon Ball DAIMA</h1>
+    <p>Trading Card Collection Panini (207 Cards) • Elige tus cards sueltas y envía tu pedido por WhatsApp</p>
   </header>
 
   <main class="container">
     <div class="controls">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="Buscar número (ej: 15, 136, 199)..." />
+        <input type="text" id="searchInput" placeholder="Buscar número (ej: 15, 181, 199)..." />
         <button class="btn-clear" id="btnClear" title="Limpiar selección">Limpiar</button>
       </div>
       <div class="filters" id="filterBar">
-        <button class="filter-btn active" data-filter="all">Todas</button>
+        <button class="filter-btn active" data-filter="all">Todas (207)</button>
         <button class="filter-btn" data-filter="available">Disponibles</button>
         <button class="filter-btn" data-filter="base">Base (1-100)</button>
         <button class="filter-btn" data-filter="puzzle">Puzzle (101-135)</button>
-        <button class="filter-btn" data-filter="ep_hl">Episode/Highlight (136-180)</button>
+        <button class="filter-btn" data-filter="ep_hl">Episode/Highlight (136-198)</button>
         <button class="filter-btn" data-filter="lenticular">Lenticulares (199-207)</button>
         <button class="filter-btn" data-filter="selected">Seleccionadas (<span id="selBadge">0</span>)</button>
       </div>
@@ -768,7 +767,7 @@
       tienda: "Figuras Perú",
       whatsapp: "51999330699",           // Código de país + número sin "+" ni espacios
       moneda: "S/",
-      limitePrincipales: 180,            // 180 primeras + Lenticulares 199-207
+      limitePrincipales: 198,            // Set principal completo: 1-198 + Lenticulares 199-207 (207 cards)
 
       // --- PROMOCIÓN Y CONTROL DE FECHAS ---
       promoActiva: true,                 // true = activa | false = apagada
@@ -871,7 +870,7 @@
     }
 
     // =====================================================
-    // CONSTRUCCIÓN DEL CATÁLOGO (1-180 + Lenticulares 199-207)
+    // CONSTRUCCIÓN DEL CATÁLOGO (1-198 + Lenticulares 199-207)
     // =====================================================
     function buildDefaultCatalog() {
       const list = [];
@@ -918,7 +917,6 @@
     function normalizeImageUrl(url) {
       if (!url) return "";
       const clean = url.trim();
-      // Si se pegó un link de GitHub /blob/, lo convierte automáticamente a enlace directo raw
       const ghMatch = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i);
       if (ghMatch) {
         return `https://raw.githubusercontent.com/${ghMatch[1]}/${ghMatch[2]}/${ghMatch[3]}`;
