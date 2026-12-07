@@ -284,11 +284,20 @@
       overflow: hidden;
     }
 
+    /* CORREGIDO: usa opacity en vez de display:none para que loading="lazy" funcione */
     .card-img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: contain;
-      display: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 1;
+    }
+
+    .card-img.loaded {
+      opacity: 1;
     }
 
     .card-fallback {
@@ -301,6 +310,7 @@
       padding: 10px;
       text-align: center;
       background: radial-gradient(circle at top, #1e293b 0%, #0b1120 85%);
+      z-index: 0;
     }
 
     .card-item.lenticular .card-fallback {
@@ -769,11 +779,11 @@
 
       // --- GOOGLE SHEETS (PUBLICADO COMO CSV) ---
       // Archivo > Compartir > Publicar en la web > Pestaña "Stock" > Valores separados por comas (.csv)
-      csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHkms__O8gBoVa8hWOqqcsPSkJwWvoQ3XpXlgVAZ9X9e6L3zbCovwogINVTyN46KXHmbYpuJuUHyw3/pub?gid=1425064853&single=true&output=csv",                        // Pega aquí tu enlace terminado en output=csv
+      csvUrl: "",                        // <--- PEGA AQUÍ TU ENLACE TERMINADO EN output=csv
 
       // --- IMÁGENES EN GITHUB ---
-      carpetaImagenes: "img",            // Nombre exacto de la carpeta en tu repositorio
-      extensionesImagen: ["jpg", "JPG", "jpeg", "png", "webp"],
+      carpetaImagenes: "img",
+      extensionesImagen: ["JPG", "jpg", "jpeg", "png", "webp"],
 
       // --- PRECIOS POR DEFECTO (si no carga el CSV) ---
       preciosDefault: {
@@ -905,6 +915,17 @@
     // =====================================================
     // LECTOR CSV CORREGIDO (Respeta comillas en "S/ 2,00")
     // =====================================================
+    function normalizeImageUrl(url) {
+      if (!url) return "";
+      const clean = url.trim();
+      // Si se pegó un link de GitHub /blob/, lo convierte automáticamente a enlace directo raw
+      const ghMatch = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i);
+      if (ghMatch) {
+        return `https://raw.githubusercontent.com/${ghMatch[1]}/${ghMatch[2]}/${ghMatch[3]}`;
+      }
+      return clean;
+    }
+
     function parseCsvRow(line) {
       const cols = [];
       let current = "";
@@ -944,7 +965,7 @@
             const priceClean = cols[1].replace(/[^0-9.,]/g, "").replace(",", ".");
             const price = parseFloat(priceClean);
             const stock = parseInt(cols[2], 10);
-            const imageUrl = cols[4] ? cols[4].trim() : "";
+            const imageUrl = cols[4] ? normalizeImageUrl(cols[4]) : "";
 
             if (!isNaN(price)) card.price = price;
             if (!isNaN(stock)) card.stock = stock;
@@ -957,7 +978,7 @@
     }
 
     // =====================================================
-    // RENDERIZADO SIN PARPADEO
+    // RENDERIZADO SIN PARPADEO Y CARGA CORREGIDA DE IMÁGENES
     // =====================================================
     const SECTIONS = [
       { key: "base", title: "Base Cards (1 – 100)", css: "" },
@@ -977,7 +998,7 @@
 
       imgEl.onload = () => {
         card.resolvedSrc = imgEl.src;
-        imgEl.style.display = "block";
+        imgEl.classList.add("loaded");
         fallbackEl.style.display = "none";
       };
 
@@ -986,7 +1007,7 @@
         if (idx < candidates.length) {
           imgEl.src = candidates[idx];
         } else {
-          imgEl.style.display = "none";
+          imgEl.classList.remove("loaded");
           fallbackEl.style.display = "flex";
         }
       };
@@ -1111,7 +1132,6 @@
 
       updateCart();
 
-      // Si está en el filtro "Seleccionadas", refresca la vista; en otros filtros solo actualiza la clase (0 parpadeo)
       if (currentFilter === "selected") {
         renderCatalog();
         return;
